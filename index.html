@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전기자전거 매장 관리 시스템</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <h1>전동 일상</h1>
+            </div>
+            <nav>
+                <button class="nav-item active" data-target="dashboard">데이터 관리</button>
+                <button class="nav-item" data-target="customers">고객 및 정비 이력</button>
+                <button class="nav-item" data-target="reservations">예약 관리</button>
+            </nav>
+            <div class="storage-controls">
+                <button id="btn-export" class="btn-secondary">데이터 백업 (저장)</button>
+                <input type="file" id="file-import" accept=".json" style="display:none;">
+                <button id="btn-import" class="btn-secondary mt-2">데이터 복구 (불러오기)</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="view active">
+                <header>
+                    <h2>데이터 관리</h2>
+                </header>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>총 등록 고객</h3>
+                        <div class="stat-value" id="stat-total-customers">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>총 정비 건수</h3>
+                        <div class="stat-value" id="stat-total-repairs">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>월별 정비 건수</h3>
+                        <div class="stat-value" id="stat-month-repairs">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="flex-between">
+                            <h3>월별 정비 수익</h3>
+                            <input type="month" id="input-revenue-month" class="month-picker">
+                        </div>
+                        <div class="stat-value" id="stat-total-revenue">0원</div>
+                    </div>
+                </div>
+
+                <div class="recent-repairs">
+                    <h3>최근 정비 내역</h3>
+                    <div class="table-container">
+                        <table id="table-recent-repairs">
+                            <thead>
+                                <tr>
+                                    <th>날짜</th>
+                                    <th>연락처</th>
+                                    <th>제품 정보</th>
+                                    <th>정비 내용</th>
+                                    <th>수리비</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- JS로 채워짐 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Customers View -->
+            <section id="view-customers" class="view">
+                <header class="flex-between">
+                    <div>
+                        <h2>고객 및 정비 이력 관리</h2>
+                        <p class="subtitle">고객 연락처로 검색하거나 새로운 정비 내역을 추가하세요.</p>
+                    </div>
+                    <button id="btn-new-record" class="btn-primary">+ 새 정비 기록 추가</button>
+                </header>
+
+                <div class="search-bar">
+                    <input type="text" id="search-input" placeholder="연락처 검색 (예: 010-1234-5678 또는 뒷자리)">
+                </div>
+
+                <div class="customer-list" id="customer-list-container">
+                    <!-- JS로 고객 목록 렌더링 -->
+                </div>
+            </section>
+            <!-- Reservations View -->
+            <section id="view-reservations" class="view">
+                <header class="flex-between">
+                    <div>
+                        <h2>예약 관리</h2>
+                        <p class="subtitle">제품 출고 대기 / 예약 일정 관리</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap: 16px;">
+                        <button class="btn-secondary" id="btn-prev-month" style="width:auto; padding:8px 16px;">&lt;</button>
+                        <h3 id="calendar-month-display" style="margin:0; font-size:1.2rem; min-width:120px; text-align:center;"></h3>
+                        <button class="btn-secondary" id="btn-next-month" style="width:auto; padding:8px 16px;">&gt;</button>
+                    </div>
+                </header>
+
+                <div class="calendar-container">
+                    <div class="calendar-header-days">
+                        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+                    </div>
+                    <div class="calendar-grid" id="calendar-grid">
+                        <!-- JS로 채워짐 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for New/Edit Record -->
+    <div id="modal-new-record" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-record-title">새 정비 기록 추가</h3>
+                <button class="btn-close" id="btn-close-modal">&times;</button>
+            </div>
+            <form id="form-new-record">
+                <input type="hidden" id="input-record-id">
+                <div class="form-group">
+                    <label for="input-phone">연락처 <span class="required">*</span></label>
+                    <input type="text" id="input-phone" value="010" maxlength="11" required>
+                </div>
+                <div class="form-group">
+                    <label for="input-model">제품 정보 <span class="required">*</span></label>
+                    <input type="text" id="input-model" required>
+                </div>
+                <div class="form-group">
+                    <label for="input-date">정비 날짜 <span class="required">*</span></label>
+                    <input type="date" id="input-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="input-details">정비 내용 <span class="required">*</span></label>
+                    <textarea id="input-details" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="input-memo">고객 특이사항 (메모)</label>
+                    <textarea id="input-memo" style="height: 60px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="input-cost">수리비 (원) <span class="required">*</span></label>
+                    <input type="number" id="input-cost" placeholder="0" required min="0" step="1000">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="btn-cancel-modal">취소</button>
+                    <button type="submit" class="btn-primary">저장하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Edit Customer -->
+    <div id="modal-edit-customer" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>고객 정보 수정</h3>
+                <button class="btn-close" id="btn-close-edit-customer">&times;</button>
+            </div>
+            <form id="form-edit-customer">
+                <input type="hidden" id="edit-original-phone">
+                <div class="form-group">
+                    <label for="edit-input-phone">연락처 <span class="required">*</span></label>
+                    <input type="text" id="edit-input-phone" value="010" maxlength="11" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-input-model">제품 정보 <span class="required">*</span></label>
+                    <input type="text" id="edit-input-model" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-input-memo">고객 특이사항 (메모)</label>
+                    <textarea id="edit-input-memo" style="height: 60px;"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="btn-cancel-edit-customer">취소</button>
+                    <button type="submit" class="btn-primary">수정하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Reservation Log -->
+    <div id="modal-reservation" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>예약 일지 작성 - <span id="res-date-display"></span></h3>
+                <button class="btn-close" id="btn-close-reservation">&times;</button>
+            </div>
+            <form id="form-reservation">
+                <input type="hidden" id="res-input-date">
+                <input type="hidden" id="res-input-id">
+                <div class="form-group">
+                    <label for="res-input-phone">연락처 <span class="required">*</span></label>
+                    <input type="text" id="res-input-phone" value="010" maxlength="11" required>
+                </div>
+                <div class="form-group">
+                    <label for="res-input-model">제품 정보 <span class="required">*</span></label>
+                    <input type="text" id="res-input-model" required>
+                </div>
+                <div class="form-group">
+                    <label for="res-input-memo">메모</label>
+                    <textarea id="res-input-memo" placeholder="정비 예정 내역이나 특별한 요청사항" style="height: 80px;"></textarea>
+                </div>
+                <div class="modal-footer" style="justify-content: space-between;">
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn-secondary" id="btn-delete-reservation" style="display:none; color:var(--danger); border:1px solid var(--danger);">예약 삭제</button>
+                        <button type="button" class="btn-secondary" id="btn-complete-reservation" style="display:none; color:#4cd137; border:1px solid #4cd137;">완료</button>
+                        <button type="button" class="btn-secondary" id="btn-restore-reservation" style="display:none;">복구</button>
+                    </div>
+                    <div style="display:flex; gap:12px;">
+                        <button type="button" class="btn-secondary" id="btn-cancel-reservation">취소</button>
+                        <button type="submit" class="btn-primary">저장하기</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
