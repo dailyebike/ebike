@@ -294,7 +294,8 @@ function saveData() {
 
 // Backup & Restore functionality
 document.getElementById('btn-export').addEventListener('click', () => {
-    const dataStr = JSON.stringify(customers, null, 2);
+    const allData = { customers, reservations };
+    const dataStr = JSON.stringify(allData, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -318,11 +319,21 @@ fileImport.addEventListener('change', (e) => {
         try {
             const importedData = JSON.parse(e.target.result);
             if(confirm("기존 데이터에 덮어쓰시겠습니까?")) {
-                customers = importedData;
+                // 새 포맷(customers + reservations 묶음) 및 구 포맷(customers만) 모두 지원
+                if (importedData.customers !== undefined) {
+                    customers = importedData.customers;
+                    reservations = importedData.reservations || {};
+                } else {
+                    // 구 버전 백업 파일 호환
+                    customers = importedData;
+                }
                 saveData();
                 renderDashboard();
                 if(document.getElementById('view-customers').classList.contains('active')) {
                     renderCustomers();
+                }
+                if(document.getElementById('view-reservations').classList.contains('active')) {
+                    renderCalendar();
                 }
                 alert("데이터 복구가 완료되었습니다.");
             }
